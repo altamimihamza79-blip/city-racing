@@ -1,122 +1,178 @@
-
 <!DOCTYPE html>
-<html lang="ar">
+<html lang="ar" dir="rtl">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>City Racing - Charger Edition</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>City Racing</title>
 <style>
 *{box-sizing:border-box}
-body{margin:0;overflow:hidden;background:#101820;font-family:Arial}
+body{margin:0;overflow:hidden;background:#111;font-family:Arial}
 canvas{display:block}
-#hud{position:fixed;top:15px;left:15px;color:white;background:#101820dd;padding:14px 18px;border:1px solid #ffffff33;border-radius:12px;z-index:5;line-height:1.8}
-#speed{font-size:30px;font-weight:bold;color:#ffcf42}
-#help{position:fixed;bottom:14px;left:50%;transform:translateX(-50%);background:#101820dd;color:white;padding:12px 16px;border-radius:12px;text-align:center;width:94%;font-size:13px;z-index:5}
-#start{position:fixed;inset:0;background:#07111ddd;z-index:10;display:flex;align-items:center;justify-content:center;color:white;text-align:center}
-#start button{background:#d71932;border:0;color:white;padding:17px 35px;border-radius:10px;font-size:19px;font-weight:bold}
-#start h1{letter-spacing:2px}
+#hud{
+ position:fixed;top:12px;right:12px;
+ color:white;background:#101820dd;
+ padding:12px 16px;border-radius:12px;
+ z-index:2;line-height:1.8
+}
+#help{
+ position:fixed;bottom:12px;left:12px;
+ color:white;background:#101820dd;
+ padding:10px;border-radius:10px;
+ z-index:2;font-size:12px
+}
+#touch{
+ position:fixed;bottom:15px;right:10px;
+ display:flex;gap:7px;z-index:3
+}
+button{
+ width:55px;height:55px;border:1px solid #aaa;
+ border-radius:12px;background:#172431dd;
+ color:white;font-size:20px;touch-action:none
+}
 </style>
 </head>
 <body>
+
 <div id="hud">
-<b>CHARGER EDITION</b><br>
-<div id="speed">0</div>
-كم/س<br>
-المحرك: <span id="engine">متوقف</span><br>
-الكاميرا: <span id="camera">خلفية</span>
-</div>
-<div id="help">W / ↑ تسارع | S / ↓ فرامل | A / D لف | SPACE فرامل يد | V كاميرا</div>
-<div id="start">
- <div>
-  <h1>CHARGER EDITION</h1>
-  <p>اضغط للبدء وتشغيل صوت المحرك</p>
-  <button id="go">START ENGINE</button>
- </div>
+ CITY RACING<br>
+ السرعة: <span id="speed">0</span> كم/س<br>
+ <span id="camera">كاميرا خلفية</span>
 </div>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script>
+<div id="help">
+ W أو ↑ تسارع | S فرامل | A D توجيه | C تبديل الكاميرا
+</div>
+
+<div id="touch">
+ <button id="left">◀</button>
+ <button id="right">▶</button>
+ <button id="brake">فرامل</button>
+ <button id="gas">دعس</button>
+</div>
+
+<script type="module">
+import * as THREE from
+'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+
 const scene=new THREE.Scene();
-scene.background=new THREE.Color(0x91b9d2);
-scene.fog=new THREE.Fog(0x91b9d2,130,650);
+scene.background=new THREE.Color(0x8eb6d4);
+scene.fog=new THREE.Fog(0x8eb6d4,90,330);
 
-const camera=new THREE.PerspectiveCamera(68,innerWidth/innerHeight,.1,1400);
+const camera=new THREE.PerspectiveCamera(
+68,innerWidth/innerHeight,0.1,700
+);
+
 const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
 renderer.setSize(innerWidth,innerHeight);
-renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));
 renderer.shadowMap.enabled=true;
-renderer.shadowMap.type=THREE.PCFSoftShadowMap;
-renderer.outputEncoding=THREE.sRGBEncoding;
-renderer.toneMapping=THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure=1.15;
 document.body.appendChild(renderer.domElement);
 
-scene.add(new THREE.HemisphereLight(0xd9ecff,0x4a503d,1.5));
-const sun=new THREE.DirectionalLight(0xfff1d2,2.5);
-sun.position.set(-70,120,50);
+scene.add(new THREE.HemisphereLight(0xddeeff,0x555044,2));
+
+const sun=new THREE.DirectionalLight(0xffedcf,2);
+sun.position.set(-45,80,35);
 sun.castShadow=true;
-sun.shadow.mapSize.set(2048,2048);
-sun.shadow.camera.left=-100;
-sun.shadow.camera.right=100;
-sun.shadow.camera.top=100;
-sun.shadow.camera.bottom=-100;
 scene.add(sun);
 
-const mat=(c,r=.55,m=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m});
-const asphalt=mat(0x292d32,.95);
-const grass=mat(0x526f42);
-const roadLine=mat(0xe7e4d7);
-const red=mat(0xa90019,.24,.7);
-const dark=mat(0x11151a,.35,.25);
-const glass=mat(0x142b3d,.16,.55);
-const chrome=mat(0xbac4cb,.2,.85);
-const rubber=mat(0x090a0c,.92);
-const light=mat(0xffffff,.2,.2);
-const tail=mat(0xff1010,.2);
-
-function box(parent,w,h,d,material,x,y,z){
- const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);
- m.position.set(x,y,z);
- m.castShadow=true;
- m.receiveShadow=true;
- parent.add(m);
- return m;
+function material(color,roughness=.8,metalness=0){
+ return new THREE.MeshStandardMaterial({
+  color,roughness,metalness
+ });
 }
 
-// الأرض والشارع
-const ground=new THREE.Mesh(new THREE.PlaneGeometry(1800,1800),grass);
+function addBox(parent,w,h,d,color,x,y,z){
+ const mesh=new THREE.Mesh(
+  new THREE.BoxGeometry(w,h,d),
+  material(color)
+ );
+ mesh.position.set(x,y,z);
+ mesh.castShadow=true;
+ mesh.receiveShadow=true;
+ parent.add(mesh);
+ return mesh;
+}
+
+// الأرض
+const ground=new THREE.Mesh(
+ new THREE.PlaneGeometry(650,650),
+ material(0x647b54)
+);
 ground.rotation.x=-Math.PI/2;
-ground.position.y=-.12;
-ground.receiveShadow=true;
+ground.position.y=-.16;
 scene.add(ground);
 
-const road=new THREE.Mesh(new THREE.PlaneGeometry(24,1600),asphalt);
-road.rotation.x=-Math.PI/2;
-road.position.y=0;
-road.receiveShadow=true;
-scene.add(road);
+// الشوارع
+const asphalt=material(0x292d32);
 
-for(let z=-790;z<800;z+=18){
- const line=new THREE.Mesh(new THREE.BoxGeometry(.22,.025,8),roadLine);
- line.position.set(0,.025,z);
- scene.add(line);
-}
-for(const x of [-11.4,11.4]){
- const edge=new THREE.Mesh(new THREE.BoxGeometry(.25,.04,1600),roadLine);
- edge.position.set(x,.035,0);
- scene.add(edge);
+function road(x,z,w,d){
+ const r=new THREE.Mesh(
+  new THREE.BoxGeometry(w,.12,d),asphalt
+ );
+ r.position.set(x,-.06,z);
+ scene.add(r);
 }
 
-// مدينة
-for(let z=-760;z<780;z+=38){
- for(const side of [-1,1]){
-  const h=16+Math.random()*48;
-  const w=13+Math.random()*13;
-  const x=side*(30+Math.random()*18);
-  const building=box(scene,w,h,24,
-   mat([0x7e8993,0x9c9184,0x526477,0xb6b9bb][Math.floor(Math.random()*4)]),
-   x,h/2,z+Math.random()*8);
-  const windows=box(scene,w*.78,h*.65,.08,mat(0x294b63,.3,.35),x,h*.55,z+12.05);
+road(0,0,22,620);
+road(0,0,620,22);
+
+// خطوط الطريق
+for(let i=-280;i<=280;i+=28){
+ const line1=new THREE.Mesh(
+  new THREE.BoxGeometry(.2,.03,7),
+  material(0xf4c542)
+ );
+ line1.position.set(0,.02,i);
+ scene.add(line1);
+
+ const line2=new THREE.Mesh(
+  new THREE.BoxGeometry(7,.03,.2),
+  material(0xf4c542)
+ );
+ line2.position.set(i,.02,0);
+ scene.add(line2);
+}
+
+// المباني
+const colors=[
+ 0x9a9b9c,0xb7a995,0x777f87,0xc3b9a6
+];
+
+for(let x=-260;x<=260;x+=28){
+ for(let z=-260;z<=260;z+=28){
+
+  if(Math.abs(x)<22||Math.abs(z)<22)continue;
+
+  const h=10+Math.random()*35;
+  const w=12+Math.random()*8;
+  const d=12+Math.random()*8;
+
+  const building=new THREE.Mesh(
+   new THREE.BoxGeometry(w,h,d),
+   material(colors[Math.floor(Math.random()*4)])
+  );
+
+  building.position.set(x,h/2,z);
+  building.castShadow=true;
+  building.receiveShadow=true;
+  scene.add(building);
+
+  // نوافذ المباني
+  for(let y=3;y<h-1;y+=4){
+   for(let j=-w/2+2;j<w/2-1;j+=3){
+
+    const windowMesh=new THREE.Mesh(
+     new THREE.BoxGeometry(1.25,1.4,.08),
+     material(0x344f60,.3,.2)
+    );
+
+    windowMesh.position.set(
+     x+j,y,z-d/2-.05
+    );
+
+    scene.add(windowMesh);
+   }
+  }
  }
 }
 
@@ -124,230 +180,265 @@ for(let z=-760;z<780;z+=38){
 const car=new THREE.Group();
 scene.add(car);
 
-const body=box(car,2.35,.72,5.05,red,0,.93,0);
-box(car,2.22,.16,1.1,red,0,1.22,1.95);
-box(car,2.22,.16,1.1,red,0,1.22,-1.95);
+const red=material(0xb51620,.28,.65);
+const glass=material(0x172832,.18,.35);
+const black=material(0x101114);
+const silver=material(0x9da5aa,.25,.8);
 
-// غطاء المحرك
-box(car,2.05,.09,1.55,red,0,1.32,1.48);
-
-// المقصورة
-box(car,1.88,.76,2.65,glass,0,1.57,-.25);
-box(car,1.95,.12,2.72,red,0,1.98,-.25);
-
-// تقسيمات الأبواب
-for(const x of [-1.19,1.19]){
- for(const z of [-.65,.65]){
-  box(car,.025,.58,.035,chrome,x,1.0,z);
- }
- box(car,.035,.07,.55,chrome,x,1.13,0);
+function part(geo,mat,x,y,z){
+ const o=new THREE.Mesh(geo,mat);
+ o.position.set(x,y,z);
+ o.castShadow=true;
+ car.add(o);
+ return o;
 }
 
-// المرايا
-for(const x of [-1.3,1.3]){
- box(car,.22,.12,.25,red,x,1.55,.65);
-}
+// جسم السيارة
+part(
+ new THREE.BoxGeometry(2.25,.62,4.9),
+ red,0,.83,0
+);
 
-// الشبك الأمامي والخلفي
-box(car,1.5,.28,.045,dark,0,.91,2.54);
-box(car,1.5,.22,.045,dark,0,.88,-2.54);
+// سقف السيارة
+part(
+ new THREE.BoxGeometry(2.08,.52,2.25),
+ red,0,1.35,-.18
+);
+
+// الزجاج
+part(
+ new THREE.BoxGeometry(1.9,.42,1.45),
+ glass,0,1.55,-.18
+);
+
+// الكبوت
+part(
+ new THREE.BoxGeometry(2.12,.16,1.05),
+ red,0,1.18,1.72
+);
+
+// الصدام الأمامي
+part(
+ new THREE.BoxGeometry(2.12,.14,.85),
+ red,0,1.16,-1.98
+);
 
 // المصابيح
-for(const x of [-.83,.83]){
- box(car,.5,.18,.06,light,x,1.08,2.57);
- box(car,.55,.2,.06,tail,x,1.08,-2.57);
+for(const x of [-.78,.78]){
+ part(
+  new THREE.BoxGeometry(.48,.18,.08),
+  material(0xffe6b0),x,.94,2.47
+ );
 }
 
-// جناح خلفي
-box(car,2.0,.1,.4,dark,0,1.72,-2.35);
-for(const x of [-.7,.7])box(car,.1,.3,.1,dark,x,1.55,-2.35);
-
-// العجلات والجنوط
+// العجلات
 const wheels=[];
-const frontWheels=[];
-for(const x of [-1.2,1.2]){
- for(const z of [-1.65,1.65]){
+
+for(const x of [-1.12,1.12]){
+ for(const z of [-1.55,1.55]){
+
   const pivot=new THREE.Group();
   pivot.position.set(x,.48,z);
   car.add(pivot);
 
-  const tire=new THREE.Mesh(new THREE.CylinderGeometry(.47,.47,.34,32),rubber);
+  const tire=new THREE.Mesh(
+   new THREE.CylinderGeometry(.47,.47,.28,24),
+   black
+  );
+
   tire.rotation.z=Math.PI/2;
-  tire.castShadow=true;
   pivot.add(tire);
 
-  const rim=new THREE.Mesh(new THREE.CylinderGeometry(.29,.29,.355,24),chrome);
+  const rim=new THREE.Mesh(
+   new THREE.CylinderGeometry(.25,.25,.30,16),
+   silver
+  );
+
   rim.rotation.z=Math.PI/2;
   pivot.add(rim);
 
-  const hub=new THREE.Mesh(new THREE.CylinderGeometry(.1,.1,.37,16),dark);
-  hub.rotation.z=Math.PI/2;
-  pivot.add(hub);
-
-  for(let i=0;i<5;i++){
-   const a=i*Math.PI*2/5;
-   const spoke=box(pivot,.025,.3,.055,chrome,0,Math.sin(a)*.15,Math.cos(a)*.15);
-   spoke.rotation.x=a;
-  }
-  wheels.push(pivot);
-  if(z>0)frontWheels.push(pivot);
+  wheels.push({pivot,tire});
  }
 }
 
-// عادم خلفي
-for(const x of [-.65,.65]){
- const exhaust=new THREE.Mesh(new THREE.CylinderGeometry(.09,.09,.25,16),chrome);
- exhaust.rotation.x=Math.PI/2;
- exhaust.position.set(x,.48,-2.6);
- car.add(exhaust);
+car.position.set(0,0,8);
+
+// أعمدة الإنارة
+for(let i=-250;i<=250;i+=35){
+ for(const side of [-1,1]){
+
+  const pole=new THREE.Mesh(
+   new THREE.CylinderGeometry(.12,.16,7,8),
+   material(0x44484a)
+  );
+
+  pole.position.set(side*13,3.5,i);
+  scene.add(pole);
+
+  const bulb=new THREE.Mesh(
+   new THREE.SphereGeometry(.22,8,8),
+   material(0xffe9ad)
+  );
+
+  bulb.position.set(side*11,6.7,i);
+  scene.add(bulb);
+ }
 }
 
-// ضوء أمامي
-const headLight=new THREE.PointLight(0xfff1cf,0,28);
-headLight.position.set(0,1,3);
-car.add(headLight);
-
-// نظام قيادة
+// التحكم
 const keys={};
-let speed=0;
-let yaw=0;
-let steering=0;
-let cameraInside=false;
-let started=false;
-let drift=0;
-let velocityX=0;
 
 addEventListener('keydown',e=>{
  keys[e.key.toLowerCase()]=true;
- if(e.key.toLowerCase()==='v'&&!e.repeat){
-  cameraInside=!cameraInside;
-  document.getElementById('camera').textContent=cameraInside?'داخلية':'خلفية';
+
+ if(e.key.toLowerCase()==='c'){
+  toggleCamera();
  }
 });
-addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
 
-// صوت محرك مولّد
-let audio=null,osc1=null,osc2=null,filter=null,gain=null;
-function startAudio(){
- if(audio)return;
- const AC=window.AudioContext||window.webkitAudioContext;
- if(!AC)return;
- audio=new AC();
- osc1=audio.createOscillator();
- osc2=audio.createOscillator();
- filter=audio.createBiquadFilter();
- gain=audio.createGain();
- const sub=audio.createOscillator();
- const subGain=audio.createGain();
- osc1.type='sawtooth';
- osc2.type='square';
- sub.type='sine';
- filter.type='lowpass';
- filter.frequency.value=450;
- gain.gain.value=.0001;
- subGain.gain.value=.0001;
- osc1.connect(filter);
- osc2.connect(filter);
- filter.connect(gain);
- gain.connect(audio.destination);
- sub.connect(subGain);
- subGain.connect(audio.destination);
- osc1.start();
- osc2.start();
- sub.start();
- audio.subGain=subGain;
- audio.sub=sub;
-}
-document.getElementById('go').onclick=()=>{
- started=true;
- document.getElementById('start').style.display='none';
- startAudio();
- if(audio)audio.resume();
-};
+addEventListener('keyup',e=>{
+ keys[e.key.toLowerCase()]=false;
+});
 
-function updateSound(){
- if(!audio)return;
- const rpm=750+Math.abs(speed)*5200+(keys.w?500:0);
- const now=audio.currentTime;
- osc1.frequency.setTargetAtTime(rpm/30,now,.06);
- osc2.frequency.setTargetAtTime(rpm/30*2.02,now,.06);
- audio.sub.frequency.setTargetAtTime(rpm/60,now,.06);
- filter.frequency.setTargetAtTime(350+Math.abs(speed)*2300,now,.08);
- gain.gain.setTargetAtTime(started?.045:.0001,now,.1);
- audio.subGain.gain.setTargetAtTime(started?.018:.0001,now,.1);
+let touchGas=false;
+let touchBrake=false;
+let touchLeft=false;
+let touchRight=false;
+
+function hold(id,callback){
+ const el=document.getElementById(id);
+
+ el.addEventListener('pointerdown',e=>{
+  e.preventDefault();
+  callback(true);
+ });
+
+ ['pointerup','pointerleave','pointercancel'].forEach(ev=>{
+  el.addEventListener(ev,()=>callback(false));
+ });
 }
 
-// حركة السيارة
-const clock=new THREE.Clock();
-function animate(){
+hold('gas',v=>touchGas=v);
+hold('brake',v=>touchBrake=v);
+hold('left',v=>touchLeft=v);
+hold('right',v=>touchRight=v);
+
+let speed=0;
+let yaw=0;
+let camMode=0;
+
+function toggleCamera(){
+ camMode=(camMode+1)%2;
+
+ document.getElementById('camera').textContent=
+ camMode?'كاميرا داخلية':'كاميرا خلفية';
+}
+
+// تشغيل اللعبة
+let last=performance.now();
+
+function animate(now){
+
  requestAnimationFrame(animate);
- const dt=Math.min(clock.getDelta(),.04);
- if(started){
-  const forward=keys.w||keys.arrowup;
-  const brake=keys.s||keys.arrowdown;
-  const left=keys.a||keys.arrowleft;
-  const right=keys.d||keys.arrowright;
-  const handbrake=keys[' '];
 
-  if(forward)speed+=1.05*dt;
-  else if(brake)speed-=2.2*dt;
-  else speed*=Math.pow(.985,dt*60);
+ const dt=Math.min((now-last)/1000,.04);
+ last=now;
 
-  if(handbrake)speed*=Math.pow(.965,dt*60);
-  speed=Math.max(-.28,Math.min(1.05,speed));
+ const forward=
+ keys.w||keys.arrowup||touchGas;
 
-  const steerTarget=(left?1:0)-(right?1:0);
-  steering+=(steerTarget-steering)*Math.min(1,dt*5);
+ const braking=
+ keys.s||keys.arrowdown||touchBrake;
 
-  const speedFactor=Math.min(1,Math.abs(speed)*2.2);
-  const reverse=speed<0?-1:1;
-  const turnRate=steering*speedFactor*1.35*reverse;
-  yaw+=turnRate*dt;
+ const left=
+ keys.a||keys.arrowleft||touchLeft;
 
-  // اتجاه الحركة متوافق مع مقدمة السيارة
-  const forwardX=-Math.sin(yaw);
-  const forwardZ=-Math.cos(yaw);
-  const desiredX=forwardX*speed*24;
-  velocityX+=(desiredX-velocityX)*Math.min(1,dt*(handbrake?1.7:5.5));
+ const right=
+ keys.d||keys.arrowright||touchRight;
 
-  car.position.x+=velocityX*dt;
-  car.position.z+=forwardZ*speed*24*dt;
-  car.position.x=Math.max(-9,Math.min(9,car.position.x));
-  car.rotation.y=yaw;
-
-  frontWheels.forEach(w=>w.rotation.y=steering*.45);
-  wheels.forEach(w=>w.children[0].rotation.x+=speed*dt*4);
-  headLight.intensity=keys.w?0.2:0;
-
-  updateSound();
+ if(forward){
+  speed=Math.min(speed+20*dt,58);
+ }
+ else if(braking){
+  speed=Math.max(speed-38*dt,-8);
+ }
+ else{
+  speed*=Math.pow(.985,dt*60);
  }
 
- if(cameraInside){
-  const pos=new THREE.Vector3(0,1.7,.3);
-  pos.applyAxisAngle(new THREE.Vector3(0,1,0),yaw);
-  camera.position.copy(car.position).add(pos);
-  const look=new THREE.Vector3(0,1.4,-15);
-  look.applyAxisAngle(new THREE.Vector3(0,1,0),yaw);
-  camera.lookAt(car.position.clone().add(look));
- }else{
-  const offset=new THREE.Vector3(0,5.2,11);
-  offset.applyAxisAngle(new THREE.Vector3(0,1,0),yaw);
+ const steer=(left?1:0)-(right?1:0);
+
+ yaw+=steer*dt*
+ (.55+Math.min(Math.abs(speed)/28,1.2))*
+ Math.sign(speed||1);
+
+ car.rotation.y=yaw;
+
+ // حركة السيارة
+ car.position.x+=Math.sin(yaw)*speed*dt;
+ car.position.z+=Math.cos(yaw)*speed*dt;
+
+ // دوران العجلات
+ wheels.forEach(w=>{
+  w.tire.rotation.x-=speed*dt*1.8;
+  w.pivot.rotation.y=steer*.22;
+ });
+
+ // الكاميرا الخلفية
+ if(camMode===0){
+
+  const offset=new THREE.Vector3(
+   0,4.1,-9.5
+  ).applyAxisAngle(
+   new THREE.Vector3(0,1,0),yaw
+  );
+
   const target=car.position.clone().add(offset);
-  camera.position.lerp(target,.09);
-  camera.lookAt(car.position.x,1.0,car.position.z);
+
+  camera.position.lerp(
+   target,1-Math.pow(.001,dt)
+  );
+
+  camera.lookAt(
+   car.position.x,
+   car.position.y+1.1,
+   car.position.z
+  );
+
+ }else{
+
+  // الكاميرا الداخلية
+  const offset=new THREE.Vector3(
+   0,1.75,.35
+  ).applyAxisAngle(
+   new THREE.Vector3(0,1,0),yaw
+  );
+
+  camera.position.copy(car.position).add(offset);
+
+  const look=car.position.clone().add(
+   new THREE.Vector3(
+    Math.sin(yaw),1.55,Math.cos(yaw)
+   ).multiplyScalar(8)
+  );
+
+  camera.lookAt(look);
  }
 
- document.getElementById('speed').textContent=Math.round(Math.abs(speed)*180);
- document.getElementById('engine').textContent=started?'يعمل':'متوقف';
+ document.getElementById('speed').textContent=
+ Math.round(Math.abs(speed)*3.6);
+
  renderer.render(scene,camera);
 }
-animate();
 
 addEventListener('resize',()=>{
  camera.aspect=innerWidth/innerHeight;
  camera.updateProjectionMatrix();
  renderer.setSize(innerWidth,innerHeight);
 });
+
+requestAnimationFrame(animate);
+
 </script>
 </body>
 </html>
